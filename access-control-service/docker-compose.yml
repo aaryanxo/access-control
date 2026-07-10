@@ -1,0 +1,24 @@
+# Optional full-stack compose (NOT required for the standalone demo — see
+# README "Run standalone" for the zero-docker path). Included to show how
+# this would wire into a real OPA process and Postgres in a fuller build.
+version: '3.8'
+services:
+  access-control-service:
+    build: .
+    ports:
+      - '3000:3000'
+    environment:
+      PORT: 3000
+      JWT_SECRET: dev-only-insecure-secret-change-me
+      OPA_URL: http://opa:8181/v1/data/authz/authz/allow
+      SERVICE_API_KEYS: 'expense-service:expense-dev-key,notification-service:notification-dev-key'
+    depends_on:
+      - opa
+
+  opa:
+    image: openpolicyagent/opa:latest
+    command: ['run', '--server', '--addr=0.0.0.0:8181', '/policy/authz.rego']
+    volumes:
+      - ./policy:/policy
+    ports:
+      - '8181:8181'
